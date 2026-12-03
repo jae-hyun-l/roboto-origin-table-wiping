@@ -1,0 +1,10 @@
+{
+  "height": 0.8,
+  "stiffness": 500.0,
+  "friction": 0.2,
+  "gain": 0.019,
+  "seed": 1,
+  "push_force": 0.0,
+  "floor_friction": null,
+  "torso_yaw_weight": 0.3
+}

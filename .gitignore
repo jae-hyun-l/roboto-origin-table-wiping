@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+/out/
+/stage3/evidence/
+/stage3/results/
+/fault_comparison/results/
+/fault_comparison/media/
+/robot_description/vendor/
+/robot_description/build/
+*.egg-info/

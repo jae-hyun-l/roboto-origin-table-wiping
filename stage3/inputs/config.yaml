@@ -1,0 +1,154 @@
+policy_frequency_hz: 50.0
+sim_frequency_hz: 200.0
+sim_dt: 0.005
+decimation: 4
+robot: roboparty_rpo
+task: LearningRL-RPO-Wipe
+trainer: LearningRLjax (JAX PPO on MuJoCo Warp 3.17)
+run: {name: 2026-12-02_17-42-15_w7, checkpoint: model_4000.pkl}
+onnx: {input: 'obs [1, 79]', output: 'actions [1, 23]', layers: '256-128-64 ELU, deterministic mean'}
+observations:
+  total_dim: 79
+  order: obs = concat(term_value * scale for term in terms); train_noise is uniform +-, before scaling
+  terms:
+  - name: pad_xy_error
+    dim: 2
+    slice: [0, 2]
+    scale: 10.0
+    train_noise: 0.005
+    meaning: waypoint - pad face centre, xy, rotated into the base's heading (yaw-only) frame, m
+  - name: pad_force
+    dim: 1
+    slice: [2, 3]
+    scale: 0.1
+    train_noise: 0.5
+    meaning: pad normal force (touch sensor over the face), N
+  - name: joint_pos_rel
+    dim: 23
+    slice: [3, 26]
+    scale: 1.0
+    train_noise: 0.01
+    meaning: q - default_joint_pos.values, rad
+  - name: joint_vel
+    dim: 23
+    slice: [26, 49]
+    scale: 0.05
+    train_noise: 1.5
+    meaning: qd, rad/s
+  - name: base_ang_vel
+    dim: 3
+    slice: [49, 52]
+    scale: 0.25
+    train_noise: 0.2
+    meaning: base angular velocity in the base frame, rad/s
+  - name: projected_gravity
+    dim: 3
+    slice: [52, 55]
+    scale: 1.0
+    train_noise: 0.05
+    meaning: R_base^T (0, 0, -1)
+  - name: last_action
+    dim: 23
+    slice: [55, 78]
+    scale: 1.0
+    train_noise: 0.0
+    meaning: the previous raw action (before scale/clip)
+  - name: path_phase
+    dim: 1
+    slice: [78, 79]
+    scale: 1.0
+    train_noise: 0.0
+    meaning: clip(t / path.end_s, 0, 1), t = episode time, s
+actions:
+  total_dim: 23
+  type: JointPositionAction
+  joint_names: &id001 [left_thigh_yaw_joint, left_thigh_roll_joint, left_thigh_pitch_joint, left_knee_joint, left_ankle_pitch_joint,
+    left_ankle_roll_joint, right_thigh_yaw_joint, right_thigh_roll_joint, right_thigh_pitch_joint, right_knee_joint, right_ankle_pitch_joint,
+    right_ankle_roll_joint, torso_joint, left_arm_pitch_joint, left_arm_roll_joint, left_arm_yaw_joint, left_elbow_pitch_joint,
+    left_elbow_yaw_joint, right_arm_pitch_joint, right_arm_roll_joint, right_arm_yaw_joint, right_elbow_pitch_joint, right_elbow_yaw_joint]
+  scale: 0.25
+  clip: [-10.0, 10.0]
+  offset: [0.0, 0.0, -0.1, 0.3, -0.2, 0.0, 0.0, 0.0, -0.1, 0.3, -0.2, 0.0, 0.0, 0.18, 0.06, 0.0, 0.78, 0.0, -0.404, -0.752,
+    -0.344, 0.232, 0.809]
+  target: q_target = offset + scale * clip(action, -10, 10), held for the 4 physics substeps
+default_joint_pos:
+  joint_order: *id001
+  values: [0.0, 0.0, -0.1, 0.3, -0.2, 0.0, 0.0, 0.0, -0.1, 0.3, -0.2, 0.0, 0.0, 0.18, 0.06, 0.0, 0.78, 0.0, -0.404, -0.752,
+    -0.344, 0.232, 0.809]
+init_state:
+  base_qpos: [2.0e-06, 0.0, 0.75, 1.0, 0.0, 0.0, 0.0]
+  joint_pos: [0.0, 0.0, -0.099999, 0.300003, -0.200004, 0.0, 0.0, 0.0, -0.099999, 0.300003, -0.200004, 0.0, 5.0e-06, 0.18,
+    0.06, 0.0, 0.78, 0.0, -0.404226, -0.751553, -0.343863, 0.23193, 0.808994]
+  pad_face_pos: [0.17, -0.33, 0.82]
+  note: standing, pad level and path.hover above the first waypoint
+actuators:
+  model: 'explicit PD every physics substep, no delay: tau = clip(kp (q_target - q) - kd qd, +-effort)'
+  joint_order: *id001
+  stiffness: [100.0, 100.0, 100.0, 150.0, 40.0, 40.0, 100.0, 100.0, 100.0, 150.0, 40.0, 40.0, 150.0, 40.0, 40.0, 40.0, 30.0,
+    20.0, 40.0, 40.0, 40.0, 30.0, 20.0]
+  damping: [3.3, 3.3, 3.3, 5.0, 2.0, 2.0, 3.3, 3.3, 3.3, 5.0, 2.0, 2.0, 5.0, 2.0, 2.0, 2.0, 1.5, 1.0, 2.0, 2.0, 2.0, 1.5,
+    1.0]
+  armature: [0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01,
+    0.01, 0.01, 0.01, 0.01]
+  frictionloss: [0.01, 0.01, 0.01, 0.01, 0.05, 0.05, 0.01, 0.01, 0.01, 0.01, 0.05, 0.05, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01,
+    0.01, 0.01, 0.01, 0.01, 0.01]
+  effort_limit: [120.0, 120.0, 120.0, 120.0, 27.0, 27.0, 120.0, 120.0, 120.0, 120.0, 27.0, 27.0, 120.0, 27.0, 27.0, 27.0,
+    27.0, 27.0, 27.0, 27.0, 27.0, 27.0, 27.0]
+  velocity_limit: not enforced
+physics: {mjcf: 'robot_description vendor rpo_description/mjcf/rpo.xml, edited by LearningRLjax/scene.py', integrator: implicitfast,
+  solver: Newton, cone: pyramidal, impratio: 1.0, robot_contacts: 4 sole spheres per foot (r 1 cm) and the pad grid only;
+    other bodies do not collide (touching the table or floor ends the episode)}
+scene:
+  table:
+    top_height: 0.8
+    front_edge_x: 0.12
+    centre_y: -0.18
+    size_xyz: [0.7, 0.9, 0.05]
+    friction: 0.5
+  pad:
+    body: right_elbow_yaw_link
+    box_centre_in_body: [0.08, 0.0, -0.037]
+    box_size: [0.1, 0.1, 0.01]
+    mass: 0.05
+    contact: 3x3 spheres (r 0.004 m) flush with the face
+    solref_per_point: [-2000.0, -60.0]
+    solref_meaning: (-stiffness N/m, -damping N s/m)
+    friction: 0.5
+  frame: 'world = the robot''s start frame: base at (0, 0), facing +x, z up'
+path:
+  corners_xy:
+  - [0.17, -0.33]
+  - [0.17, -0.03]
+  - [0.27, -0.03]
+  - [0.27, -0.33]
+  - [0.37, -0.33]
+  - [0.37, -0.03]
+  speed: 0.03
+  hold_start_s: 3.0
+  hover: 0.02
+  end_s: 39.6667
+  episode_s: 45.0
+  waypoint: hold corner 0 for hold_start_s, then move along the corners at speed; hold the last
+terminations: {timeout_s: 45.0, base_height_below: 0.41, tilt_above_deg: 37.0, foot_drift_above: 0.08, pad_force_above: 35.0,
+  illegal_contact_tol: 0.003}
+rewards:
+  weights: {pad_track: 2.0, force: 3.0, force_excess: -1.0, foot_drift: -2.0, pad_tilt: -0.5, torso_yaw: -1.0, action_rate: -0.01,
+    joint_limits: -2.0, alive: 1.0}
+  times_dt: true
+ppo:
+  hidden: [256, 128, 64]
+  init_std: 0.3
+  steps_per_env: 24
+  epochs: 5
+  minibatches: 4
+  clip: 0.2
+  value_coef: 1.0
+  entropy_coef: 0.005
+  lr: 0.0003
+  adaptive_lr: true
+  desired_kl: 0.01
+  lr_bounds: [0.0001, 0.001]
+  gamma: 0.99
+  lam: 0.95
+  max_grad_norm: 1.0
+env: {num_envs: 4096, start_mix: 0.5, mid_path_starts: 32}

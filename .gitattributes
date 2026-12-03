@@ -1,0 +1,6 @@
+* text=auto eol=lf
+/stage3/inputs/config.yaml -text
+*.onnx binary
+*.onnx.data binary
+*.npz binary
+*.png binary

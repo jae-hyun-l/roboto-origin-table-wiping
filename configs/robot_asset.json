@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/Roboparty/rpo_description.git",
+  "revision": "37aac9ca665e92731444a1618320078e7ba21569",
+  "sha256": {
+    "mjcf/rpo.xml": "36a5c5eccfba758ef76173d92817b04320b5308bcec37403640101bdc3e3e6f3",
+    "urdf/rpo.urdf": "7b10e7c6a41a9202cb828c940f6fbe6c974e19a1622526b33327c0466981f6aa"
+  }
+}
