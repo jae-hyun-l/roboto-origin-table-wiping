@@ -2,6 +2,15 @@
 
 ASE 381P Group 5 developed two controllers for a humanoid robot that wipes a 40 × 30 cm rectangle with a pad attached to its right forearm. The target normal force is 10 N. This handoff runs both controllers in native CPU MuJoCo and includes the exact weights for the final PPO actor.
 
+## Successful rollouts
+
+Both examples complete all three sweeps in native CPU MuJoCo using a 0.80 m table. Click either GIF for the complete accelerated MP4.
+
+| Stage 2 model-based whole-body control | Stage 3 trained PPO policy |
+| --- | --- |
+| [![Model-based controller completing all three table-wiping sweeps](media/stage2-wbc.gif)](https://raw.githubusercontent.com/jae-hyun-l/roboto-origin-table-wiping/main/media/stage2-wbc.mp4) | [![Trained PPO policy completing all three table-wiping sweeps](media/stage3-ppo.gif)](https://raw.githubusercontent.com/jae-hyun-l/roboto-origin-table-wiping/main/media/stage3-ppo.mp4) |
+| [Full rollout, 2× speed](https://raw.githubusercontent.com/jae-hyun-l/roboto-origin-table-wiping/main/media/stage2-wbc.mp4) | [Full rollout, 3× speed](https://raw.githubusercontent.com/jae-hyun-l/roboto-origin-table-wiping/main/media/stage3-ppo.mp4) |
+
 ## Setup
 
 The CPU lock targets **Windows and Python 3.12**. Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/), then run these commands in PowerShell. Use a short clone path such as `C:\src` to keep paths to Python dependencies and robot meshes within Windows' limits.
